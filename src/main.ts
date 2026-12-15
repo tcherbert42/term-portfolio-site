@@ -53,35 +53,37 @@ async function typeLine(text: string, className = "", speed = 12) {
   scrollToBottom();
 }
 
-// ---------- Menu ----------
+// ---------- Menu bar ----------
+// A single live menu that sits directly above the prompt, so it never gets
+// lost in the scrollback. ←/→ or ↑/↓ moves the highlight, Enter on an empty
+// prompt runs it, and clicking an item runs it too.
 
-let menuItems: HTMLLIElement[] = [];
+const MENU = ["about", "projects", "contact", "help"];
+
+const dock = document.createElement("div");
+dock.className = "dock";
+const menuItems: HTMLSpanElement[] = MENU.map((name, idx) => {
+  const item = document.createElement("span");
+  item.className = "dock__item";
+  item.textContent = name;
+  item.addEventListener("mouseenter", () => setActive(idx));
+  item.addEventListener("click", () => execute(name));
+  dock.append(item);
+  return item;
+});
+const dockHint = document.createElement("span");
+dockHint.className = "dock__hint dim";
+dockHint.textContent = "←/→ + enter";
+dock.append(dockHint);
+
 let activeIndex = 0;
+let dockVisible = true;
 
 function setActive(i: number) {
-  if (!menuItems.length) return;
   activeIndex = (i + menuItems.length) % menuItems.length;
   menuItems.forEach((el, idx) => el.classList.toggle("is-active", idx === activeIndex));
 }
-
-function printMenu() {
-  // Only the most recently printed menu is interactive.
-  menuItems.forEach((el) => el.classList.remove("is-active"));
-  const list = document.createElement("ul");
-  list.className = "menu";
-  menuItems = MENU.map((name, idx) => {
-    const li = document.createElement("li");
-    li.className = "menu__item";
-    li.textContent = name;
-    li.addEventListener("mouseenter", () => setActive(idx));
-    li.addEventListener("click", () => execute(name));
-    list.append(li);
-    return li;
-  });
-  output.append(list);
-  setActive(0);
-  print("Use ↑/↓ + Enter, click, or type a command.", "dim");
-}
+setActive(0);
 
 // ---------- Commands ----------
 
@@ -157,8 +159,12 @@ register({
 
 register({
   name: "menu",
-  description: "show the menu again",
-  run: () => printMenu(),
+  description: "show/hide the menu bar",
+  run: () => {
+    dockVisible = !dockVisible;
+    dock.hidden = !dockVisible;
+    print(dockVisible ? "menu bar on." : "menu bar off. Type 'menu' to bring it back.", "dim");
+  },
 });
 
 register({
@@ -166,11 +172,8 @@ register({
   description: "clear the screen",
   run: () => {
     output.replaceChildren();
-    menuItems = [];
   },
 });
-
-const MENU = ["about", "projects", "contact", "help"];
 
 // ---------- Prompt + input ----------
 
@@ -208,12 +211,14 @@ async function execute(raw: string) {
   const cmd = commands[name];
   busy = true;
   promptEl.style.visibility = "hidden";
+  dock.style.visibility = "hidden";
   try {
     if (cmd) await cmd.run();
     else print(`command not found: ${name}. Type 'help'.`);
   } finally {
     busy = false;
     promptEl.style.visibility = "";
+    dock.style.visibility = "";
     print();
     scrollToBottom();
     input.focus();
@@ -230,11 +235,11 @@ input.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
     // Empty Enter selects the highlighted menu item.
-    execute(empty && menuItems.length ? MENU[activeIndex] : input.value);
-  } else if (e.key === "ArrowUp" && empty) {
+    execute(empty && dockVisible ? MENU[activeIndex] : input.value);
+  } else if ((e.key === "ArrowLeft" || e.key === "ArrowUp") && empty && dockVisible) {
     e.preventDefault();
     setActive(activeIndex - 1);
-  } else if (e.key === "ArrowDown" && empty) {
+  } else if ((e.key === "ArrowRight" || e.key === "ArrowDown") && empty && dockVisible) {
     e.preventDefault();
     setActive(activeIndex + 1);
   } else if (e.key === "Tab") {
@@ -261,10 +266,9 @@ async function boot() {
   await typeLine("Memory check ......... OK", "dim", 8);
   await typeLine("Loading modules ...... OK", "dim", 8);
   print();
-  await typeLine("Welcome. Select an option:");
-  printMenu();
+  await typeLine("Welcome. Pick an option from the menu below, or type 'help'.");
   print();
-  term.append(promptEl);
+  term.append(dock, promptEl);
   document.body.append(input);
   input.focus();
   scrollToBottom();

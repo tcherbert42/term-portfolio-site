@@ -105,27 +105,29 @@ body {
   color: var(--fg-dim);
 }
 
-.menu {
-  list-style: none;
-  margin: 0.5em 0;
-  padding: 0;
+/* Menu bar docked just above the prompt */
+.dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5ch;
+  margin-bottom: 0.25em;
 }
-.menu__item {
+.dock[hidden] {
+  display: none;
+}
+.dock__item {
   cursor: pointer;
   padding: 0 0.5ch;
-  width: fit-content;
 }
-.menu__item::before {
-  content: "  ";
-}
-.menu__item.is-active {
+.dock__item.is-active {
   background: var(--fg);
   color: var(--bg);
   text-shadow: none;
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
 }
-.menu__item.is-active::before {
-  content: "> ";
+.dock__hint {
+  margin-left: 1ch;
 }
 
 .prompt {
