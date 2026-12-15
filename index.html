@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    <title>term://portfolio</title>
+  </head>
+  <body>
+    <div class="crt">
+      <main id="terminal" class="terminal" aria-live="polite"></main>
+      <!-- Purely decorative CRT layers, stacked over the text -->
+      <div class="crt__scanlines" aria-hidden="true"></div>
+      <div class="crt__flicker" aria-hidden="true"></div>
+      <div class="crt__vignette" aria-hidden="true"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

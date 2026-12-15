@@ -1,0 +1,189 @@
+:root {
+  --bg: #000;
+  --fg: #f2f2f2;
+  --fg-dim: #9a9a9a;
+  --glow: 0 0 2px rgba(255, 255, 255, 0.75), 0 0 8px rgba(255, 255, 255, 0.35);
+  --font: "VT323", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-size: clamp(18px, 2.4vw, 26px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* ---------- CRT screen ---------- */
+
+.crt {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #0b0b0b 0%, #000 75%);
+  /* Rounded glass corners */
+  border-radius: 28px / 22px;
+  overflow: hidden;
+  margin: 10px;
+  animation: power-on 0.6s ease-out both;
+}
+
+.terminal {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  padding: 3rem 3.5rem;
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: 1.25;
+  text-shadow: var(--glow);
+  white-space: pre-wrap;
+  word-break: break-word;
+  scrollbar-width: none;
+}
+.terminal::-webkit-scrollbar {
+  display: none;
+}
+
+/* Horizontal scanlines + faint RGB phosphor mask */
+.crt__scanlines {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.28) 3px
+    ),
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 0, 0, 0.03) 0px,
+      rgba(0, 255, 0, 0.02) 1px,
+      rgba(0, 0, 255, 0.03) 2px
+    );
+  z-index: 2;
+}
+
+/* Subtle brightness flicker */
+.crt__flicker {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.015);
+  /* Slow, gentle brightness breathing; opacity-only so it stays on the GPU */
+  animation: flicker 5s ease-in-out infinite alternate;
+  will-change: opacity;
+  z-index: 3;
+}
+
+/* Darkened, curved edges to sell the glass bulge */
+.crt__vignette {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.9),
+    inset 0 0 12px rgba(255, 255, 255, 0.04);
+  z-index: 4;
+}
+
+/* ---------- Terminal content ---------- */
+
+.line {
+  min-height: 1.25em;
+}
+.dim {
+  color: var(--fg-dim);
+}
+
+.menu {
+  list-style: none;
+  margin: 0.5em 0;
+  padding: 0;
+}
+.menu__item {
+  cursor: pointer;
+  padding: 0 0.5ch;
+  width: fit-content;
+}
+.menu__item::before {
+  content: "  ";
+}
+.menu__item.is-active {
+  background: var(--fg);
+  color: var(--bg);
+  text-shadow: none;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+}
+.menu__item.is-active::before {
+  content: "> ";
+}
+
+.prompt {
+  display: flex;
+}
+.prompt__input-text {
+  white-space: pre;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.12em;
+  background: var(--fg);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Offscreen input so mobile keyboards open and paste works */
+.hidden-input {
+  position: absolute;
+  opacity: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+}
+
+/* Links look exactly like plain terminal text */
+a,
+a:visited,
+a:hover,
+a:active,
+a:focus {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes flicker {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+@keyframes power-on {
+  0% { transform: scale(1, 0.004); filter: brightness(4); }
+  60% { transform: scale(1, 1); filter: brightness(2); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt, .crt__flicker, .cursor { animation: none; }
+}
