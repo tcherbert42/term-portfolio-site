@@ -30,7 +30,12 @@ function print(text = "", className = ""): HTMLElement {
 }
 
 function printLink(label: string, url: string) {
-  const line = print(`  ${label.padEnd(10)}`);
+  printUrl(`  ${label.padEnd(10)}`, url);
+}
+
+// Prints `prefix` followed by a clickable url on one line.
+function printUrl(prefix: string, url: string) {
+  const line = print(prefix);
   const a = document.createElement("a");
   a.href = url;
   a.textContent = url;
@@ -94,11 +99,39 @@ register({
   },
 });
 
+// ---- Edit these lists to update the "projects" section ----
+type Project = { name: string; url: string };
+
+// Projects you own.
+const PROJECTS: Project[] = [
+  { name: "term-portfolio-site", url: "https://github.com/tcherbert42/term-portfolio-site" },
+  { name: "project-two (placeholder)", url: "https://github.com/tcherbert42/project-two" },
+  { name: "project-three (placeholder)", url: "https://github.com/tcherbert42/project-three" },
+];
+
+// Projects you don't own but have contributed to.
+const FEATURED_ON: Project[] = [
+  { name: "some-org/some-repo (placeholder)", url: "https://github.com/some-org/some-repo" },
+];
+
+async function printProjectList(items: Project[]) {
+  const width = String(items.length).length;
+  for (const [i, p] of items.entries()) {
+    const num = `${i + 1}.`.padStart(width + 1);
+    await typeLine(`  ${num} ${p.name}`, "", 6);
+    printUrl(`  ${" ".repeat(width + 2)}`, p.url);
+  }
+}
+
 register({
   name: "projects",
   description: "things I've built",
   run: async () => {
-    await typeLine("No projects listed yet. Check back soon.", "dim");
+    await typeLine("Projects:", "dim");
+    await printProjectList(PROJECTS);
+    print();
+    await typeLine("Featured on:", "dim");
+    await printProjectList(FEATURED_ON);
   },
 });
 
