@@ -1,10 +1,21 @@
+/* Live design: "Framed" layout, IBM Plex Mono, ice-blue text, highlight-bar
+   menu. One centered column inside a double-rule frame, prompt below it.
+
+   The CRT effects (scanlines, glow, flicker, curved glass) are kept at the
+   bottom of this file behind <html data-effects="on">; they are off on the
+   live site. Other looks live in src/debug/ (dev server only). */
+
 :root {
   --bg: #000;
-  --fg: #f2f2f2;
-  --fg-dim: #9a9a9a;
-  --glow: 0 0 2px rgba(255, 255, 255, 0.75), 0 0 8px rgba(255, 255, 255, 0.35);
-  --font: "VT323", ui-monospace, "SF Mono", Menlo, monospace;
-  --font-size: clamp(18px, 2.4vw, 26px);
+  --fg: #cfe6ff;
+  --fg-dim: #788594;
+  --font: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-size: clamp(14px, 1.4vw, 17px);
+  --line-height: 1.55;
+  /* Glow follows the text color; only used when CRT effects are on */
+  --glow:
+    0 0 2px color-mix(in srgb, var(--fg) 75%, transparent),
+    0 0 8px color-mix(in srgb, var(--fg) 35%, transparent);
 }
 
 * {
@@ -19,29 +30,26 @@ body {
   overflow: hidden;
 }
 
-/* ---------- CRT screen ---------- */
+/* ---------- Screen ---------- */
 
 .crt {
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse at center, #0b0b0b 0%, #000 75%);
-  /* Rounded glass corners */
-  border-radius: 25px / 19px;
   overflow: hidden;
-  margin: 10px;
-  animation: power-on 0.6s ease-out both;
+  background: var(--bg);
 }
 
 .terminal {
   position: relative;
   height: 100%;
   overflow-y: auto;
-  padding: 3rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  padding: 2.5rem 1.5rem;
   color: var(--fg);
   font-family: var(--font);
   font-size: var(--font-size);
-  line-height: 1.25;
-  text-shadow: var(--glow);
+  line-height: var(--line-height);
   white-space: pre-wrap;
   word-break: break-word;
   scrollbar-width: none;
@@ -50,81 +58,92 @@ body {
   display: none;
 }
 
-/* Horizontal scanlines + faint RGB phosphor mask */
-.crt__scanlines {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0px,
-      rgba(0, 0, 0, 0) 2px,
-      rgba(0, 0, 0, 0.28) 3px
-    ),
-    repeating-linear-gradient(
-      to right,
-      rgba(255, 0, 0, 0.03) 0px,
-      rgba(0, 255, 0, 0.02) 1px,
-      rgba(0, 0, 255, 0.03) 2px
-    );
-  z-index: 2;
+/* Auto margins center the column vertically while it's short, and collapse
+   to zero once it outgrows the screen so nothing gets clipped. */
+.column {
+  width: 100%;
+  max-width: 64ch;
+  margin: auto;
 }
 
-/* Subtle brightness flicker */
-.crt__flicker {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.015);
-  /* Slow, gentle brightness breathing; opacity-only so it stays on the GPU */
-  animation: flicker 5s ease-in-out infinite alternate;
-  will-change: opacity;
-  z-index: 3;
+/* Double rule above and below the output */
+.frame {
+  --stub: 0.55em;
+  position: relative;
+  border-block: 3px double var(--fg);
+  padding: 1.7em 0 0.45em;
 }
-
-/* Darkened, curved edges to sell the glass bulge */
-.crt__vignette {
-  pointer-events: none;
+/* Short vertical stubs at the four corners, like ╔ ╗ ╚ ╝ */
+.frame::before,
+.frame::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(ellipse at center, transparent 59%, rgba(0, 0, 0, 0.68) 100%);
-  box-shadow:
-    inset 0 0 52px rgba(0, 0, 0, 0.85),
-    inset 0 0 12px rgba(255, 255, 255, 0.04);
-  z-index: 4;
+  top: -3px;
+  bottom: -3px;
+  border-left: 3px double var(--fg);
+  -webkit-mask: linear-gradient(
+    to bottom,
+    #000 var(--stub),
+    transparent var(--stub),
+    transparent calc(100% - var(--stub)),
+    #000 calc(100% - var(--stub))
+  );
+  mask: linear-gradient(
+    to bottom,
+    #000 var(--stub),
+    transparent var(--stub),
+    transparent calc(100% - var(--stub)),
+    #000 calc(100% - var(--stub))
+  );
+}
+.frame::before {
+  left: 0;
+}
+.frame::after {
+  right: 0;
 }
 
 /* ---------- Terminal content ---------- */
 
 .line {
-  min-height: 1.25em;
+  min-height: calc(var(--line-height) * 1em);
 }
 .dim {
   color: var(--fg-dim);
 }
 
-/* Menu bar docked just above the prompt */
-.dock {
+/* Menu docked just above the prompt. Two looks share the same items:
+   a highlight bar (default) and a "Press [1] about, ..." hotkey line. */
+.dock[hidden] {
+  display: none;
+}
+.dock__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 1.5ch;
-  margin-bottom: 0.25em;
 }
-.dock[hidden] {
+.dock__keys {
   display: none;
+}
+[data-menu="keys"] .dock__bar {
+  display: none;
+}
+[data-menu="keys"] .dock__keys {
+  display: block;
 }
 .dock__item {
   cursor: pointer;
   padding: 0 0.5ch;
 }
-.dock__item.is-active {
+.dock__key {
+  cursor: pointer;
+}
+.dock__item.is-active,
+.dock__key.is-active {
   background: var(--fg);
   color: var(--bg);
   text-shadow: none;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
 }
 .dock__hint {
   margin-left: 1ch;
@@ -132,19 +151,24 @@ body {
 
 .prompt {
   display: flex;
+  margin-top: 1em;
 }
 .prompt__input-text {
   white-space: pre;
 }
 
+/* Striped block cursor */
 .cursor {
   display: inline-block;
-  width: 0.6em;
-  height: 1em;
+  width: 0.62em;
+  height: 1.2em;
   margin-left: 1px;
-  vertical-align: -0.12em;
-  background: var(--fg);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+  vertical-align: -0.25em;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--fg) 0 1px,
+    color-mix(in srgb, var(--fg) 55%, transparent) 1px 2px
+  );
   animation: blink 1s steps(1) infinite;
 }
 
@@ -168,6 +192,79 @@ a:focus {
   outline: none;
 }
 
+/* ---------- CRT effects (off on the live site) ----------
+   Turn on with <html data-effects="on">. */
+
+.crt__scanlines,
+.crt__flicker,
+.crt__vignette {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+[data-effects="on"] .crt {
+  margin: 10px;
+  /* Rounded glass corners */
+  border-radius: 25px / 19px;
+  background: radial-gradient(ellipse at center, #0b0b0b 0%, #000 75%);
+  animation: power-on 0.6s ease-out both;
+}
+[data-effects="on"] .terminal {
+  text-shadow: var(--glow);
+}
+[data-effects="on"] .crt__scanlines,
+[data-effects="on"] .crt__flicker,
+[data-effects="on"] .crt__vignette {
+  display: block;
+}
+
+/* Horizontal scanlines + faint RGB phosphor mask */
+.crt__scanlines {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.28) 3px
+    ),
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 0, 0, 0.03) 0px,
+      rgba(0, 255, 0, 0.02) 1px,
+      rgba(0, 0, 255, 0.03) 2px
+    );
+  z-index: 2;
+}
+
+/* Subtle brightness flicker */
+.crt__flicker {
+  background: rgba(255, 255, 255, 0.015);
+  /* Slow, gentle brightness breathing; opacity-only so it stays on the GPU */
+  animation: flicker 5s ease-in-out infinite alternate;
+  will-change: opacity;
+  z-index: 3;
+}
+
+/* Darkened, curved edges to sell the glass bulge */
+.crt__vignette {
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, transparent 59%, rgba(0, 0, 0, 0.68) 100%);
+  box-shadow:
+    inset 0 0 52px rgba(0, 0, 0, 0.85),
+    inset 0 0 12px rgba(255, 255, 255, 0.04);
+  z-index: 4;
+}
+
+[data-effects="on"] .cursor {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--fg) 70%, transparent);
+}
+[data-effects="on"] .dock__item.is-active,
+[data-effects="on"] .dock__key.is-active {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--fg) 60%, transparent);
+}
+
 /* ---------- Animations ---------- */
 
 @keyframes blink {
@@ -187,5 +284,5 @@ a:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crt, .crt__flicker, .cursor { animation: none; }
+  .crt, .crt__flicker, .cursor { animation: none !important; }
 }

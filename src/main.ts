@@ -1,4 +1,4 @@
-import "@fontsource/vt323";
+import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
 
 type Command = {
@@ -7,9 +7,18 @@ type Command = {
   run: () => void | Promise<void>;
 };
 
+// Layout: #terminal > .column > [.frame > [output, menu], prompt]
+// .column and .frame are unstyled by default; themes can use them
+// (e.g. to center the content or draw a border around it).
 const term = document.getElementById("terminal") as HTMLElement;
+const column = document.createElement("div");
+column.className = "column";
+const frame = document.createElement("div");
+frame.className = "frame";
 const output = document.createElement("div");
-term.append(output);
+frame.append(output);
+column.append(frame);
+term.append(column);
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, reducedMotion ? 0 : ms));
@@ -29,19 +38,30 @@ function print(text = "", className = ""): HTMLElement {
   return line;
 }
 
-function printLink(label: string, url: string) {
-  printUrl(`  ${label.padEnd(10)}`, url);
+async function typeLink(label: string, url: string, speed = 6) {
+  await typeUrl(`  ${label.padEnd(10)}`, url, speed);
 }
 
-// Prints `prefix` followed by a clickable url on one line.
-function printUrl(prefix: string, url: string) {
-  const line = print(prefix);
+// Types `prefix` followed by a clickable url on one line.
+async function typeUrl(prefix: string, url: string, speed = 6) {
+  const line = print("");
+  const text = document.createTextNode("");
   const a = document.createElement("a");
   a.href = url;
-  a.textContent = url;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  line.append(a);
+  line.append(text, a);
+  await typeInto(text, prefix, speed);
+  await typeInto(a, url, speed);
+  scrollToBottom();
+}
+
+// Appends `str` to a node one character at a time.
+async function typeInto(node: Node, str: string, speed: number) {
+  for (const ch of str) {
+    node.textContent += ch;
+    if (ch !== " ") await sleep(speed);
+  }
 }
 
 async function typeLine(text: string, className = "", speed = 12) {
@@ -62,26 +82,53 @@ const MENU = ["about", "projects", "contact", "help"];
 
 const dock = document.createElement("div");
 dock.className = "dock";
-const menuItems: HTMLSpanElement[] = MENU.map((name, idx) => {
+
+// Look 1: highlight bar —  [about]  projects  contact  help   ←/→ + enter
+const bar = document.createElement("div");
+bar.className = "dock__bar";
+const barItems = MENU.map((name, idx) => {
   const item = document.createElement("span");
   item.className = "dock__item";
   item.textContent = name;
-  item.addEventListener("mouseenter", () => setActive(idx));
-  item.addEventListener("click", () => execute(name));
-  dock.append(item);
+  bar.append(item);
   return item;
 });
 const dockHint = document.createElement("span");
 dockHint.className = "dock__hint dim";
 dockHint.textContent = "←/→ + enter";
-dock.append(dockHint);
+bar.append(dockHint);
+
+// Look 2: hotkey line —  Press [1] about, [2] projects, [3] contact, [4] help.
+// Which look shows is chosen in CSS by <html data-menu="...">.
+const keys = document.createElement("div");
+keys.className = "dock__keys";
+keys.append("Press ");
+const keyItems = MENU.map((name, idx) => {
+  const item = document.createElement("span");
+  item.className = "dock__key";
+  item.textContent = `[${idx + 1}] ${name}`;
+  keys.append(item, idx < MENU.length - 1 ? ", " : ".");
+  return item;
+});
+
+dock.append(bar, keys);
+
+const menuItems = [barItems, keyItems];
+for (const items of menuItems) {
+  items.forEach((item, idx) => {
+    item.addEventListener("mouseenter", () => setActive(idx));
+    item.addEventListener("click", () => execute(MENU[idx]));
+  });
+}
 
 let activeIndex = 0;
 let dockVisible = true;
 
 function setActive(i: number) {
-  activeIndex = (i + menuItems.length) % menuItems.length;
-  menuItems.forEach((el, idx) => el.classList.toggle("is-active", idx === activeIndex));
+  activeIndex = (i + MENU.length) % MENU.length;
+  for (const items of menuItems) {
+    items.forEach((el, idx) => el.classList.toggle("is-active", idx === activeIndex));
+  }
 }
 setActive(0);
 
@@ -121,7 +168,7 @@ async function printProjectList(items: Project[]) {
   for (const [i, p] of items.entries()) {
     const num = `${i + 1}.`.padStart(width + 1);
     await typeLine(`  ${num} ${p.name}`, "", 6);
-    printUrl(`  ${" ".repeat(width + 2)}`, p.url);
+    await typeUrl(`  ${" ".repeat(width + 2)}`, p.url);
   }
 }
 
@@ -142,17 +189,17 @@ register({
   description: "github, linkedin, etc.",
   run: async () => {
     await typeLine("Links:", "dim");
-    printLink("github", "https://github.com/tcherbert42");
-    printLink("linkedin", "https://www.linkedin.com/in/thomas-herbert-3i/");
+    await typeLink("github", "https://github.com/tcherbert42");
+    await typeLink("linkedin", "https://www.linkedin.com/in/thomas-herbert-3i/");
   },
 });
 
 register({
   name: "help",
   description: "list commands",
-  run: () => {
+  run: async () => {
     for (const c of Object.values(commands)) {
-      print(`  ${c.name.padEnd(10)} ${c.description}`);
+      await typeLine(`  ${c.name.padEnd(10)} ${c.description}`, "", 6);
     }
   },
 });
@@ -160,10 +207,10 @@ register({
 register({
   name: "menu",
   description: "show/hide the menu bar",
-  run: () => {
+  run: async () => {
     dockVisible = !dockVisible;
     dock.hidden = !dockVisible;
-    print(dockVisible ? "menu bar on." : "menu bar off. Type 'menu' to bring it back.", "dim");
+    await typeLine(dockVisible ? "menu bar on." : "menu bar off. Type 'menu' to bring it back.", "dim");
   },
 });
 
@@ -214,7 +261,7 @@ async function execute(raw: string) {
   dock.style.visibility = "hidden";
   try {
     if (cmd) await cmd.run();
-    else print(`command not found: ${name}. Type 'help'.`);
+    else await typeLine(`command not found: ${name}. Type 'help'.`);
   } finally {
     busy = false;
     promptEl.style.visibility = "";
@@ -242,6 +289,11 @@ input.addEventListener("keydown", (e) => {
   } else if ((e.key === "ArrowRight" || e.key === "ArrowDown") && empty && dockVisible) {
     e.preventDefault();
     setActive(activeIndex + 1);
+  } else if (empty && /^[1-9]$/.test(e.key) && Number(e.key) <= MENU.length) {
+    // Number keys on an empty prompt run that menu item: [1] about, [2] projects, ...
+    e.preventDefault();
+    setActive(Number(e.key) - 1);
+    execute(MENU[Number(e.key) - 1]);
   } else if (e.key === "Tab") {
     e.preventDefault();
     const match = Object.keys(commands).find((c) => c.startsWith(input.value.toLowerCase()));
@@ -254,7 +306,9 @@ input.addEventListener("keydown", (e) => {
 
 // Keep focus on the hidden input so typing always lands in the terminal,
 // but don't steal focus when the user is selecting text.
-document.addEventListener("click", () => {
+// Elements marked data-keep-focus (like the dev debug panel) are left alone.
+document.addEventListener("click", (e) => {
+  if ((e.target as Element | null)?.closest("[data-keep-focus]")) return;
   if (!window.getSelection()?.toString()) input.focus();
 });
 
@@ -268,10 +322,18 @@ async function boot() {
   print();
   await typeLine("Welcome. Pick an option from the menu below, or type 'help'.");
   print();
-  term.append(dock, promptEl);
+  frame.append(dock);
+  column.append(promptEl);
   document.body.append(input);
   input.focus();
   scrollToBottom();
 }
 
 boot();
+
+// Design debug panel: local dev server only. Vite replaces
+// import.meta.env.DEV with false in production builds, so this import and
+// everything in src/debug/ is left out of the GitHub Pages site.
+if (import.meta.env.DEV) {
+  import("./debug/debug");
+}
