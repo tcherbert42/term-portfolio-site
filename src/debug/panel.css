@@ -1,0 +1,73 @@
+/* Dev-only debug panel. Deliberately plain and unthemed so it reads as a
+   tool, not part of the site, and stays legible whatever theme is active. */
+
+.debug {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 100;
+  width: 230px;
+  font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  color: #ddd;
+  background: rgba(14, 14, 14, 0.94);
+  border: 1px solid #444;
+  border-radius: 6px;
+  text-shadow: none;
+}
+.debug:not(.is-open) {
+  width: auto;
+}
+.debug button,
+.debug select {
+  font: inherit;
+  color: inherit;
+  background: #1c1c1c;
+  border: 1px solid #444;
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.debug button:hover,
+.debug select:hover {
+  border-color: #777;
+}
+.debug :focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 1px;
+}
+.debug__toggle {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0 !important;
+  background: transparent !important;
+}
+.debug__body {
+  display: none;
+  padding: 2px 10px 10px;
+}
+.debug.is-open .debug__body {
+  display: grid;
+  gap: 8px;
+}
+.debug__row {
+  display: grid;
+  gap: 3px;
+  color: #aaa;
+}
+.debug__row select {
+  width: 100%;
+  color: #eee;
+}
+.debug__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.debug__actions button {
+  flex: 1;
+}
+.debug__note {
+  margin: 0;
+  color: #888;
+}

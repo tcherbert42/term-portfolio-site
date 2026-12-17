@@ -1,0 +1,127 @@
+/* Dev-only design options, layered on top of the live design in style.css.
+   Selected by attributes on <html> set by debug.ts:
+     data-theme   live | framed | phosphor | amber | green
+     data-layout  framed (the live layout) | classic (top-left, no frame)
+     data-effects on | off   (CRT effect styles live in style.css)
+     data-menu    bar | keys (menu styles live in style.css)
+   "live" is exactly the production look, so it needs no rules here. */
+
+/* ---------- Classic layout ----------
+   The original layout: text from the top-left corner, no frame, plain
+   solid cursor. Used by Phosphor, Amber and Green. */
+
+:root[data-layout="classic"] {
+  --line-height: 1.25;
+}
+[data-layout="classic"] .terminal {
+  display: block;
+  padding: 3rem 3.5rem;
+}
+[data-layout="classic"] .column {
+  max-width: none;
+  margin: 0;
+}
+[data-layout="classic"] .frame {
+  border: 0;
+  padding: 0;
+}
+[data-layout="classic"] .frame::before,
+[data-layout="classic"] .frame::after {
+  display: none;
+}
+[data-layout="classic"] .dock {
+  margin-bottom: 0.25em;
+}
+[data-layout="classic"] .prompt {
+  margin-top: 0;
+}
+[data-layout="classic"] .cursor {
+  width: 0.6em;
+  height: 1em;
+  vertical-align: -0.12em;
+  background: var(--fg);
+}
+
+/* ---------- Framed (screenshot) ----------
+   The closest replica of the reference screenshot: DejaVu Mono in soft
+   white, every line the same color, Press [1] hotkey menu. */
+
+:root[data-theme="framed"] {
+  --fg: #dcdcdc;
+  --fg-dim: var(--fg);
+  --font: "DejaVu Mono", Menlo, ui-monospace, monospace;
+  --font-size: clamp(14px, 1.3vw, 17px);
+}
+
+/* ---------- Phosphor ----------
+   The original look: VT323 in white with glow, scanlines and curved glass. */
+
+:root[data-theme="phosphor"] {
+  --fg: #f2f2f2;
+  --fg-dim: #9a9a9a;
+  --font: "VT323", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-size: clamp(18px, 2.4vw, 26px);
+}
+
+/* ---------- Amber: P3 amber phosphor ----------
+   Warm tube glow, IBM Plex Mono, heavier and wider scanlines. */
+
+:root[data-theme="amber"] {
+  --fg: #ffb33a;
+  --fg-dim: #a26a1a;
+  --font: "IBM Plex Mono", ui-monospace, monospace;
+  --font-size: clamp(14px, 1.4vw, 17px);
+  --line-height: 1.5;
+  --glow:
+    0 0 1px color-mix(in srgb, var(--fg) 70%, transparent),
+    0 0 5px color-mix(in srgb, var(--fg) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--fg) 12%, transparent);
+}
+[data-theme="amber"][data-effects="on"] .crt {
+  background: radial-gradient(ellipse at center, #1a1003 0%, #070400 55%, #000 80%);
+}
+[data-theme="amber"] .crt__scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    rgba(0, 0, 0, 0.42) 2px 4px
+  );
+}
+
+/* ---------- Green screen: P1 green phosphor ----------
+   Share Tech Mono, a deeper tube curve with a heavier vignette, and
+   finer scanlines. Content is inset further to clear the curved corners. */
+
+:root[data-theme="green"] {
+  --fg: #7dff9a;
+  --fg-dim: #3f9455;
+  --font: "Share Tech Mono", ui-monospace, monospace;
+  --font-size: clamp(15px, 1.7vw, 20px);
+  --line-height: 1.35;
+}
+[data-theme="green"][data-effects="on"] .crt {
+  border-radius: 64px / 48px;
+  background: radial-gradient(ellipse at center, #03160a 0%, #010603 60%, #000 85%);
+}
+[data-theme="green"][data-layout="classic"] .terminal {
+  padding: 4rem 5rem;
+}
+[data-theme="green"] .crt__scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 1px,
+    rgba(0, 0, 0, 0.3) 1px 2px
+  );
+}
+[data-theme="green"] .crt__vignette {
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.82) 100%);
+  box-shadow:
+    inset 0 0 80px rgba(0, 0, 0, 0.9),
+    inset 0 0 14px color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+@media (max-width: 600px) {
+  [data-theme="green"][data-layout="classic"] .terminal {
+    padding: 2.5rem 1.75rem;
+  }
+}
