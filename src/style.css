@@ -103,6 +103,29 @@ body {
   right: 0;
 }
 
+/* Boot splash: the castle art (115 columns x 51 lines), sized to fit the
+   screen. IBM Plex Mono glyphs are 0.6em wide, so 115 columns = 69em. */
+.splash {
+  margin: auto;
+  font-family: inherit; /* <pre> defaults to the browser's monospace */
+  font-size: min(
+    calc((100vw - 3rem) / 70),
+    calc((100dvh - 5rem) / 57),
+    var(--font-size)
+  );
+  line-height: 1.1;
+  white-space: pre;
+}
+.splash__line {
+  visibility: hidden;
+}
+.splash__line.is-drawn {
+  visibility: visible;
+}
+.column[hidden] {
+  display: none;
+}
+
 /* ---------- Terminal content ---------- */
 
 .line {

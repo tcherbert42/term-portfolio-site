@@ -1,5 +1,6 @@
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
+import castleArt from "./assets/springCastle.txt?raw";
 
 type Command = {
   name: string;
@@ -314,8 +315,59 @@ document.addEventListener("click", (e) => {
 
 // ---------- Boot ----------
 
+// ---------- Splash ----------
+// Draws the castle logo line by line, holds it, then clears the screen.
+// Any key, click or tap skips straight to the boot text.
+
+async function splash() {
+  const lines = castleArt.replace(/\s+$/, "").split("\n");
+  const art = document.createElement("pre");
+  art.className = "splash";
+  art.setAttribute("aria-hidden", "true"); // decorative; keep it out of screen readers
+  column.hidden = true;
+  term.prepend(art);
+
+  let skipped = false;
+  let wake = () => {};
+  const skip = () => {
+    skipped = true;
+    wake();
+  };
+  const events = ["keydown", "pointerdown"] as const;
+  events.forEach((ev) => window.addEventListener(ev, skip, { once: true }));
+  // A sleep that ends early when the visitor skips.
+  const wait = (ms: number) =>
+    new Promise<void>((r) => {
+      const t = setTimeout(r, ms);
+      wake = () => {
+        clearTimeout(t);
+        r();
+      };
+    });
+
+  // Lay out every line up front (invisible) so the art never shifts
+  // position while it draws, then reveal one line at a time.
+  const rows = lines.map((line) => {
+    const row = document.createElement("span");
+    row.className = "splash__line";
+    row.textContent = line + "\n";
+    art.append(row);
+    return row;
+  });
+  for (const row of rows) {
+    if (skipped) break;
+    row.classList.add("is-drawn");
+    if (!reducedMotion) await wait(28);
+  }
+  if (!skipped) await wait(1100);
+
+  events.forEach((ev) => window.removeEventListener(ev, skip));
+  art.remove();
+  column.hidden = false;
+}
+
 async function boot() {
-  await sleep(500); // let the power-on animation play
+  await splash();
   await typeLine(`PORTFOLIO-OS ${__APP_VERSION__}`, "", 20);
   await typeLine("Memory check ......... OK", "dim", 8);
   await typeLine("Loading modules ...... OK", "dim", 8);
